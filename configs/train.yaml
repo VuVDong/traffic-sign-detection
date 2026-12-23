@@ -1,0 +1,73 @@
+# Training configuration for Vietnam Traffic Sign Detection (82 classes)
+# Hardware target: Shared NVIDIA RTX 4090 (~10 GB free VRAM, 32 GB free disk)
+# Uses AMP FP16 + gradient accumulation (nbs=64), save_period=-1 (best.pt + last.pt only)
+
+dataset:
+  data_yaml: data/processed/data.yaml
+  raw_root: data/raw/dataset
+  nc: 82
+
+training:
+  imgsz: 640
+  epochs: 100
+  patience: 25
+  seed: 42
+  deterministic: true
+  amp: true
+  cos_lr: true
+  optimizer: auto
+  nbs: 64              # Nominal batch size -> gradient accumulation keeps effective batch=64
+  cache: false         # Safe RAM/disk usage on shared server
+  workers: 8
+  save_period: -1      # Keep only best.pt & last.pt to preserve disk space
+  plots: true
+  val: true
+
+# Canonical checkpoint directory layout
+checkpoints:
+  root: ckpt
+  pretrained_dir: ckpt/pretrained
+  main_dir: ckpt/main
+  ablation_dir: ckpt/ablation
+  exported_dir: ckpt/exported
+
+# Balanced batch sizes for shared RTX 4090 (~10 GB free VRAM) at imgsz=640 with AMP FP16
+model_profiles:
+  yolo11n:
+    weights: ckpt/pretrained/yolo11n.pt
+    batch: 32
+  yolo11s:
+    weights: ckpt/pretrained/yolo11s.pt
+    batch: 16
+  yolo26n:
+    weights: ckpt/pretrained/yolo26n.pt
+    batch: 32
+  yolo26s:
+    weights: ckpt/pretrained/yolo26s.pt
+    batch: 16
+
+# Data-Centric Augmentation Rules (from EDA audit & GEMINI.md)
+augmentation:
+  fliplr: 0.0          # Protects 20 flip-sensitive classes (17.9% of raw boxes)
+  flipud: 0.0
+  mosaic: 1.0          # Helps shrink cropped single-sign classes (20/100/120 km/h, Stop)
+  close_mosaic: 10
+  scale: 0.6           # Strong scale jitter for small & cropped traffic signs
+  translate: 0.1
+  degrees: 5.0
+  shear: 1.0
+  perspective: 0.0005  # Adapts to mixed aspect ratios & dashcam angles
+  mixup: 0.10          # Non-flipping multi-scene blending (safe for directional signs)
+  copy_paste: 0.0      # Disabled: Ultralytics CopyPaste requires masks & default flip mode mirrors signs
+  hsv_h: 0.015
+  hsv_s: 0.50
+  hsv_v: 0.40
+  erasing: 0.15        # Mild occlusion robustness (vehicles/trees blocking signs)
+  use_albumentations: true
+
+evaluation:
+  imgsz: 640
+  conf: 0.001
+  iou: 0.60
+  max_det: 300
+  batch: 16

@@ -1,0 +1,3 @@
+group,classes,gt,tp,fn,macro_recall
+long_tail,16,135,126,9,0.9415178571
+flip_sensitive,20,425,366,59,0.8870133930

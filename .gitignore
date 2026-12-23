@@ -1,0 +1,49 @@
+# Môi trường ảo, cache & cấu hình cục bộ
+/.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+/.env*
+/.streamlit/secrets.toml
+
+# Dữ liệu, trọng số, đầu ra chạy thử & đóng gói cục bộ
+/data/
+/ckpt/
+/runs/
+/dist/
+*.pt
+*.onnx
+*.mp4
+*.MOV
+*.avi
+*.zip
+/duyet-bien-bao-vn-*.csv
+
+# Báo cáo: chỉ giữ 4 biểu đồ chính + 7 file số liệu tổng hợp V1 (< 1 MB)
+/reports/*
+!/reports/benchmark/
+/reports/benchmark/*
+!/reports/benchmark/cpu_benchmark_results.csv
+!/reports/benchmark/stream_benchmark.csv
+!/reports/benchmark/pareto_frontier.png
+!/reports/benchmark/quantization_latency_breakdown.png
+!/reports/benchmark/dashcam_comparison.png
+!/reports/eval/
+/reports/eval/*
+!/reports/eval/leaderboard.csv
+!/reports/factorial/
+/reports/factorial/*
+!/reports/factorial/summary.csv
+!/reports/error_analysis/
+/reports/error_analysis/*
+!/reports/error_analysis/error_analysis_summary.json
+!/reports/error_analysis/macro_recall.csv
+!/reports/error_analysis/error_breakdown_charts.png
+!/reports/scene_review/
+/reports/scene_review/*
+!/reports/scene_review/sensitivity.csv
+
+# Tài liệu nội bộ & Markdown (chỉ đưa README.md lên Git)
+/docs/
+*.md
+!/README.md

@@ -1,0 +1,456 @@
+{
+  "test_images": 1013,
+  "gt_boxes": 2178,
+  "low_light_images": 32,
+  "yolo26n_openvino_int8": {
+    "model": "yolo26n",
+    "level": "openvino_int8",
+    "conf_thres": 0.25,
+    "counts": {
+      "TP": 1906,
+      "CLS": 74,
+      "LOC": 9,
+      "BG_FP": 173,
+      "FN": 272,
+      "GT": 2178,
+      "PRED": 2162
+    },
+    "precision": 0.8816,
+    "recall": 0.8751,
+    "f1": 0.8783,
+    "by_size": {
+      "small": {
+        "GT": 997,
+        "TP": 786,
+        "CLS": 33,
+        "LOC": 9,
+        "FN": 211
+      },
+      "medium": {
+        "GT": 922,
+        "TP": 870,
+        "CLS": 34,
+        "LOC": 0,
+        "FN": 52
+      },
+      "large": {
+        "GT": 259,
+        "TP": 250,
+        "CLS": 7,
+        "LOC": 0,
+        "FN": 9
+      }
+    },
+    "by_group": {
+      "overall": {
+        "GT": 2178,
+        "TP": 1906,
+        "FN": 272,
+        "FP": 256
+      },
+      "street": {
+        "GT": 2132,
+        "TP": 1863,
+        "FN": 269,
+        "FP": 246
+      },
+      "cropped": {
+        "GT": 46,
+        "TP": 43,
+        "FN": 3,
+        "FP": 10
+      },
+      "low_light": {
+        "GT": 54,
+        "TP": 39,
+        "FN": 15,
+        "FP": 12
+      },
+      "daylight": {
+        "GT": 2124,
+        "TP": 1867,
+        "FN": 257,
+        "FP": 244
+      },
+      "long_tail": {
+        "GT": 135,
+        "TP": 126,
+        "FN": 9,
+        "FP": 22
+      },
+      "flip_sensitive": {
+        "GT": 425,
+        "TP": 366,
+        "FN": 59,
+        "FP": 25
+      }
+    }
+  },
+  "yolo26n_pytorch_fp32": {
+    "model": "yolo26n",
+    "level": "pytorch_fp32",
+    "conf_thres": 0.25,
+    "counts": {
+      "TP": 1905,
+      "CLS": 70,
+      "LOC": 9,
+      "BG_FP": 173,
+      "FN": 273,
+      "GT": 2178,
+      "PRED": 2157
+    },
+    "precision": 0.8832,
+    "recall": 0.8747,
+    "f1": 0.8789,
+    "by_size": {
+      "small": {
+        "GT": 997,
+        "TP": 783,
+        "CLS": 31,
+        "LOC": 9,
+        "FN": 214
+      },
+      "medium": {
+        "GT": 922,
+        "TP": 869,
+        "CLS": 34,
+        "LOC": 0,
+        "FN": 53
+      },
+      "large": {
+        "GT": 259,
+        "TP": 253,
+        "CLS": 5,
+        "LOC": 0,
+        "FN": 6
+      }
+    },
+    "by_group": {
+      "overall": {
+        "GT": 2178,
+        "TP": 1905,
+        "FN": 273,
+        "FP": 252
+      },
+      "street": {
+        "GT": 2132,
+        "TP": 1862,
+        "FN": 270,
+        "FP": 243
+      },
+      "cropped": {
+        "GT": 46,
+        "TP": 43,
+        "FN": 3,
+        "FP": 9
+      },
+      "low_light": {
+        "GT": 54,
+        "TP": 38,
+        "FN": 16,
+        "FP": 11
+      },
+      "daylight": {
+        "GT": 2124,
+        "TP": 1867,
+        "FN": 257,
+        "FP": 241
+      },
+      "long_tail": {
+        "GT": 135,
+        "TP": 129,
+        "FN": 6,
+        "FP": 20
+      },
+      "flip_sensitive": {
+        "GT": 425,
+        "TP": 371,
+        "FN": 54,
+        "FP": 28
+      }
+    }
+  },
+  "yolo11n_openvino_int8": {
+    "model": "yolo11n",
+    "level": "openvino_int8",
+    "conf_thres": 0.25,
+    "counts": {
+      "TP": 1913,
+      "CLS": 76,
+      "LOC": 33,
+      "BG_FP": 272,
+      "FN": 265,
+      "GT": 2178,
+      "PRED": 2294
+    },
+    "precision": 0.8339,
+    "recall": 0.8783,
+    "f1": 0.8555,
+    "by_size": {
+      "small": {
+        "GT": 997,
+        "TP": 776,
+        "CLS": 41,
+        "LOC": 33,
+        "FN": 221
+      },
+      "medium": {
+        "GT": 922,
+        "TP": 882,
+        "CLS": 29,
+        "LOC": 0,
+        "FN": 40
+      },
+      "large": {
+        "GT": 259,
+        "TP": 255,
+        "CLS": 6,
+        "LOC": 0,
+        "FN": 4
+      }
+    },
+    "by_group": {
+      "overall": {
+        "GT": 2178,
+        "TP": 1913,
+        "FN": 265,
+        "FP": 381
+      },
+      "street": {
+        "GT": 2132,
+        "TP": 1870,
+        "FN": 262,
+        "FP": 370
+      },
+      "cropped": {
+        "GT": 46,
+        "TP": 43,
+        "FN": 3,
+        "FP": 11
+      },
+      "low_light": {
+        "GT": 54,
+        "TP": 43,
+        "FN": 11,
+        "FP": 13
+      },
+      "daylight": {
+        "GT": 2124,
+        "TP": 1870,
+        "FN": 254,
+        "FP": 368
+      },
+      "long_tail": {
+        "GT": 135,
+        "TP": 129,
+        "FN": 6,
+        "FP": 23
+      },
+      "flip_sensitive": {
+        "GT": 425,
+        "TP": 363,
+        "FN": 62,
+        "FP": 35
+      }
+    }
+  },
+  "yolo11n_pytorch_fp32": {
+    "model": "yolo11n",
+    "level": "pytorch_fp32",
+    "conf_thres": 0.25,
+    "counts": {
+      "TP": 1931,
+      "CLS": 70,
+      "LOC": 5,
+      "BG_FP": 167,
+      "FN": 247,
+      "GT": 2178,
+      "PRED": 2173
+    },
+    "precision": 0.8886,
+    "recall": 0.8866,
+    "f1": 0.8876,
+    "by_size": {
+      "small": {
+        "GT": 997,
+        "TP": 793,
+        "CLS": 36,
+        "LOC": 5,
+        "FN": 204
+      },
+      "medium": {
+        "GT": 922,
+        "TP": 883,
+        "CLS": 29,
+        "LOC": 0,
+        "FN": 39
+      },
+      "large": {
+        "GT": 259,
+        "TP": 255,
+        "CLS": 5,
+        "LOC": 0,
+        "FN": 4
+      }
+    },
+    "by_group": {
+      "overall": {
+        "GT": 2178,
+        "TP": 1931,
+        "FN": 247,
+        "FP": 242
+      },
+      "street": {
+        "GT": 2132,
+        "TP": 1888,
+        "FN": 244,
+        "FP": 232
+      },
+      "cropped": {
+        "GT": 46,
+        "TP": 43,
+        "FN": 3,
+        "FP": 10
+      },
+      "low_light": {
+        "GT": 54,
+        "TP": 43,
+        "FN": 11,
+        "FP": 7
+      },
+      "daylight": {
+        "GT": 2124,
+        "TP": 1888,
+        "FN": 236,
+        "FP": 235
+      },
+      "long_tail": {
+        "GT": 135,
+        "TP": 129,
+        "FN": 6,
+        "FP": 21
+      },
+      "flip_sensitive": {
+        "GT": 425,
+        "TP": 368,
+        "FN": 57,
+        "FP": 20
+      }
+    }
+  },
+  "definitions": {
+    "low_light": "mean HSV V < 90",
+    "BG_FP": "Other FP including duplicates",
+    "iou_tp": 0.5,
+    "iou_loc": 0.1
+  },
+  "top_10_confusions_yolo26n_int8": [
+    {
+      "gt_id": 41,
+      "gt_en": "Speed limit 80km/h",
+      "gt_vn": "Giới hạn tốc độ 80km/h",
+      "pred_id": 12,
+      "pred_en": "Speed limit 60km/h",
+      "pred_vn": "Giới hạn tốc độ 60km/h",
+      "count": 17
+    },
+    {
+      "gt_id": 24,
+      "gt_en": "No Parking",
+      "gt_vn": "Cấm đỗ xe",
+      "pred_id": 23,
+      "pred_en": "No Stopping & No Parking",
+      "pred_vn": "Cấm dừng, đỗ xe",
+      "count": 11
+    },
+    {
+      "gt_id": 41,
+      "gt_en": "Speed limit 80km/h",
+      "gt_vn": "Giới hạn tốc độ 80km/h",
+      "pred_id": 39,
+      "pred_en": "Speed limit 50km/h",
+      "pred_vn": "Giới hạn tốc độ 50km/h",
+      "count": 10
+    },
+    {
+      "gt_id": 39,
+      "gt_en": "Speed limit 50km/h",
+      "gt_vn": "Giới hạn tốc độ 50km/h",
+      "pred_id": 41,
+      "pred_en": "Speed limit 80km/h",
+      "pred_vn": "Giới hạn tốc độ 80km/h",
+      "count": 10
+    },
+    {
+      "gt_id": 9,
+      "gt_en": "Double curve first to right",
+      "gt_vn": "Nhiều chỗ ngoặt liên tiếp, chỗ ngoặt đầu tiên bên phải",
+      "pred_id": 29,
+      "pred_en": "Intersection with a Minor Road",
+      "pred_vn": "Giao nhau với đường không ưu tiên",
+      "count": 4
+    },
+    {
+      "gt_id": 27,
+      "gt_en": "Sharp Left Turn",
+      "gt_vn": "Cua gấp trái",
+      "pred_id": 35,
+      "pred_en": "Narrow Road Right Side",
+      "pred_vn": "Đường hẹp bên phải",
+      "count": 3
+    },
+    {
+      "gt_id": 41,
+      "gt_en": "Speed limit 80km/h",
+      "gt_vn": "Giới hạn tốc độ 80km/h",
+      "pred_id": 2,
+      "pred_en": "Speed limit 40km/h",
+      "pred_vn": "Giới hạn tốc độ 40km/h",
+      "count": 2
+    },
+    {
+      "gt_id": 58,
+      "gt_en": "Speed limit 100km/h",
+      "gt_vn": "Giới hạn tốc độ 100km/h",
+      "pred_id": 60,
+      "pred_en": "Speed limit 120km/h",
+      "pred_vn": "Giới hạn tốc độ 120km/h",
+      "count": 2
+    },
+    {
+      "gt_id": 41,
+      "gt_en": "Speed limit 80km/h",
+      "gt_vn": "Giới hạn tốc độ 80km/h",
+      "pred_id": 62,
+      "pred_en": "Speed limit 30km/h",
+      "pred_vn": "Giới hạn tốc độ 30km/h",
+      "count": 2
+    },
+    {
+      "gt_id": 57,
+      "gt_en": "Speed limit 10km/h",
+      "gt_vn": "Giới hạn tốc độ 10km/h",
+      "pred_id": 62,
+      "pred_en": "Speed limit 30km/h",
+      "pred_vn": "Giới hạn tốc độ 30km/h",
+      "count": 2
+    }
+  ],
+  "dfl_gallery_images": [
+    "2875.jpg",
+    "6884.jpg",
+    "1191.jpg"
+  ],
+  "qualitative_gallery_images": {
+    "successes": [
+      "2862.jpg",
+      "4014.jpg",
+      "2863.jpg"
+    ],
+    "failures": [
+      "6683.jpg",
+      "6889.jpg",
+      "6367.jpg"
+    ]
+  }
+}
