@@ -31,11 +31,13 @@ import torch
 import yaml
 
 from augmentations import build_vietnam_road_augmentations
+from custom_losses import build_small_sign_trainer
 
 os.environ.setdefault("NO_ALBUMENTATIONS_UPDATE", "1")
 SUPPORTED_MODELS = ("yolo11n", "yolo11s", "yolo26n", "yolo26s")
 FLIP_ABLATIONS = ("with_fliplr", "with_fliplr_no_albumentations")
 ABLATION_MODES = ("none", "raw_data", "no_albumentations", *FLIP_ABLATIONS)
+CUSTOM_LOSS_MODES = ("none", "pa1", "sa_nwd")
 
 
 def load_yaml(path: Path) -> dict[str, Any]:
@@ -153,6 +155,16 @@ def parse_args() -> argparse.Namespace:
         help="Canonical checkpoint root directory (default: from config, 'ckpt')",
     )
     parser.add_argument("--exp-name", type=str, default=None, help="Experiment run name")
+    parser.add_argument("--arch-yaml", type=Path, default=None, help="Optional custom model YAML (e.g. PA1 SPD/P2)")
+    parser.add_argument(
+        "--custom-loss",
+        type=str,
+        default="none",
+        choices=CUSTOM_LOSS_MODES,
+        help="Loss mode: none (default), pa1 (uniform NWD+Slide+CB), sa_nwd (area-decayed NWD, native cls)",
+    )
+    parser.add_argument("--nwd-weight", type=float, help="NWD weight (default 0.5 for pa1, 0.25 for sa_nwd)")
+    parser.add_argument("--cb-gamma", type=float, default=0.20, help="Smooth inverse-power gamma for class weights (0 disables)")
     parser.add_argument("--resume", type=Path, default=None, help="Path to last.pt or checkpoint dir to resume training")
     parser.add_argument("--eval-after", action="store_true", help="Run src/evaluate.py on the processed test split after training")
     parser.add_argument("--dry-run", action="store_true", help="Print resolved config without training")
@@ -161,8 +173,14 @@ def parse_args() -> argparse.Namespace:
         if not args.dry_run:
             parser.error("--model is required for training")
         args.model = "yolo26n"
+    if args.nwd_weight is None:
+        args.nwd_weight = 0.25 if args.custom_loss == "sa_nwd" else 0.5
+    if not 0 <= args.nwd_weight <= 1 or not math.isfinite(args.cb_gamma) or args.cb_gamma < 0:
+        parser.error("--nwd-weight must be in [0, 1] and --cb-gamma must be finite and nonnegative")
     if args.ablation == "raw_data" and args.data:
         parser.error("--data cannot override the isolated raw_data ablation")
+    if args.resume and args.arch_yaml:
+        parser.error("--resume uses the checkpoint architecture, omit --arch-yaml")
     if not 0 < args.fraction <= 1:
         parser.error("--fraction must be in (0, 1]")
     return args
@@ -196,6 +214,10 @@ def main() -> None:
 
     alb_transforms = build_vietnam_road_augmentations(enabled=use_alb)
 
+    if args.arch_yaml is not None:
+        architecture = load_yaml(args.arch_yaml)
+        if not isinstance(architecture, dict) or not all(architecture.get(k) for k in ("backbone", "head")):
+            raise ValueError(f"Missing backbone or head in architecture: {args.arch_yaml}")
     if args.resume:
         from ultralytics import YOLO
 
@@ -225,8 +247,11 @@ def main() -> None:
     if epochs < 1 or imgsz < 1 or (batch < 1 and batch != -1) or workers < 0 or patience < 0:
         raise ValueError("Invalid epochs, imgsz, batch, workers or patience")
 
+    model_name = args.arch_yaml.stem if args.arch_yaml else args.model
+    if args.custom_loss != "none":
+        model_name += f"_{args.custom_loss}"
     suffix = "processed" if args.ablation == "none" else f"ablation_{args.ablation}"
-    exp_name = args.exp_name or f"{args.model}_{suffix}_{imgsz}"
+    exp_name = args.exp_name or f"{model_name}_{suffix}_{imgsz}"
     if Path(exp_name).name != exp_name or exp_name in (".", ".."):
         raise ValueError("--exp-name must be a single directory name")
     run_dir = (args.project / exp_name).resolve()
@@ -311,6 +336,14 @@ def main() -> None:
     print("=" * 72)
     print(f"Experiment : {exp_name}")
     print(f"Model      : {args.model} ({init_weights})")
+    if args.arch_yaml is not None:
+        print(f"Arch YAML  : {args.arch_yaml.resolve()}")
+    loss_options = {}
+    if args.custom_loss == "pa1":
+        loss_options = {"nwd_weight": args.nwd_weight, "cb_gamma": args.cb_gamma}
+    elif args.custom_loss == "sa_nwd":
+        loss_options = dict(nwd_weight=args.nwd_weight, nwd_c=6.0, use_slide=False, cb_gamma=0.0, scale_aware=True)
+    print(f"Loss Mode  : {args.custom_loss} {loss_options}")
     print(f"Ablation   : {args.ablation}")
     print(f"Data YAML  : {data_yaml}")
     print(f"Run Dir    : {(args.project / exp_name).resolve()}")
@@ -327,6 +360,9 @@ def main() -> None:
     if args.dry_run:
         printable = {
             "init_weights": str(init_weights),
+            "arch_yaml": str(args.arch_yaml.resolve()) if args.arch_yaml is not None else None,
+            "custom_loss": args.custom_loss,
+            "loss_options": loss_options,
             "output_exists": run_dir.exists() or ckpt_target_dir.exists(),
             "ckpt_target_dir": str(ckpt_target_dir.resolve()),
             **train_kwargs,
@@ -345,12 +381,17 @@ def main() -> None:
     elif relative_root:
         dataset["path"] = str(dataset_root)
         data_yaml.write_text(yaml.safe_dump(dataset, allow_unicode=True), encoding="utf-8")
+    custom_trainer = build_small_sign_trainer(data_yaml, **loss_options) if loss_options else None
 
     if args.resume:
         train_kwargs["resume"] = str(init_weights)
-    model = YOLO(str(init_weights))
+    elif args.arch_yaml is not None:
+        model = YOLO(str(args.arch_yaml.resolve()))
+        train_kwargs["pretrained"] = str(init_weights.resolve())
+    else:
+        model = YOLO(str(init_weights))
     t0 = time.perf_counter()
-    results = model.train(**train_kwargs)
+    results = model.train(trainer=custom_trainer, **train_kwargs)
     save_dir = Path(model.trainer.save_dir)
 
     elapsed_sec = time.perf_counter() - t0
@@ -370,6 +411,9 @@ def main() -> None:
     meta = {
         "exp_name": exp_name,
         "model": args.model,
+        "arch_yaml": str(args.arch_yaml.resolve()) if args.arch_yaml is not None else "",
+        "custom_loss": args.custom_loss,
+        "loss_options": loss_options,
         "weights_init": str(init_weights),
         "ablation": args.ablation,
         "data_yaml": str(data_yaml),

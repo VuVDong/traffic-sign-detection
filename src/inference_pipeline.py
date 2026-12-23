@@ -37,10 +37,11 @@ if str(_SRC_DIR) not in sys.path:
 
 from benchmark_cpu import CPURunner, decode_detections, preprocess_bgr_frame
 from export_quantize import DEFAULT_MANIFEST, resolve_artifact_path
+from sign_verifier import load_verifier
 
 ROOT_DIR = _SRC_DIR.parent
 DEFAULT_CLASSES_CSV = ROOT_DIR / "data" / "processed" / "classes.csv"
-SHORT_QUEUE_REQUESTS = {"yolo26n": 4}
+SHORT_QUEUE_REQUESTS = {"yolo26n": 4, "yolo26n_pa1v2_p2p5": 4, "video_verified": 4, "video_selected": 6}
 
 _FONT_CANDIDATES = (
     r"C:\Windows\Fonts\segoeui.ttf",
@@ -103,8 +104,14 @@ def load_export_manifest(manifest_path: Path = DEFAULT_MANIFEST) -> dict[str, An
             for art in artifacts.values():
                 if not art["path"] or float(art["size_mb"]) <= 0:
                     raise ValueError("invalid artifact")
+                if type(art.get("reclassify", False)) is not bool or (
+                    art.get("reclassify") and not (entry["nms_free"] and art.get("verifier_path"))
+                ):
+                    raise ValueError("reclassify requires an end-to-end detector and a verifier")
                 if manifest_path != DEFAULT_MANIFEST:
                     art["path"] = str(resolve_artifact_path(art["path"], manifest_path))
+                    if art.get("verifier_path"):
+                        art["verifier_path"] = str(resolve_artifact_path(art["verifier_path"], manifest_path))
         return manifest
     except (KeyError, TypeError, ValueError, AttributeError) as exc:
         raise ValueError(f"Invalid export manifest {manifest_path}: {exc}") from exc
@@ -208,6 +215,8 @@ def build_cpu_runner(
         artifact_path=art_path,
         input_name=str(entry["input_name"]),
         nms_free=bool(entry["nms_free"]),
+        verifier_path=artifacts[level].get("verifier_path"),
+        reclassify=artifacts[level].get("reclassify", False),
     )
     meta = {
         "model": model_name,
@@ -248,6 +257,7 @@ def run_image_inference(
         conf_thres=conf_thres,
         iou_thres=iou_thres,
         max_det=max_det,
+        frame=frame_bgr, verifier=runner.verifier, reclassify=runner.reclassify,
     )
     t3 = time.perf_counter()
     return InferenceResult(
@@ -298,6 +308,7 @@ class ProducerConsumerPipeline:
         self.size_mb = float(art["size_mb"])
         self.imgsz = entry.get("imgsz", 640)
         self.nms_free = bool(entry["nms_free"])
+        self.reclassify = art.get("reclassify", False)
         self.input_name = str(entry["input_name"])
         self.conf_thres = float(conf_thres)
         self.iou_thres = float(iou_thres)
@@ -321,8 +332,10 @@ class ProducerConsumerPipeline:
             ov_model = core.read_model(str(self.artifact_path))
             self._ov_compiled = core.compile_model(ov_model, "CPU", {"PERFORMANCE_HINT": "THROUGHPUT"})
             self._nreq = num_requests or max(2, int(self._ov_compiled.get_property("OPTIMAL_NUMBER_OF_INFER_REQUESTS")))
+            self.verifier = load_verifier(art.get("verifier_path"))
         else:
             self._sync_runner, _ = build_cpu_runner(model_name, level, manifest=mf)
+            self.verifier = self._sync_runner.verifier
 
     @property
     def num_requests(self) -> int:
@@ -428,7 +441,8 @@ class ProducerConsumerPipeline:
             idx, frame, scale, px, py, pre_ms = data
             h, w = frame.shape[:2]
             boxes, scores, ids = decode_detections(
-                raw, self.nms_free, scale, px, py, w, h, self.conf_thres, self.iou_thres, self.max_det
+                raw, self.nms_free, scale, px, py, w, h, self.conf_thres, self.iou_thres, self.max_det,
+                frame=frame, verifier=self.verifier, reclassify=self.reclassify
             )
             infer_ms = (received - submitted) * 1000
             post_ms = (time.perf_counter() - received) * 1000

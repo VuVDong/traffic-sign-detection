@@ -13,6 +13,35 @@ from inference_pipeline import ROOT_DIR, InferenceResult, ProducerConsumerPipeli
 
 
 class DemoTest(unittest.TestCase):
+    def test_optional_verified_model(self):
+        self.check_video_profile("video_candidate.json", "video_verified", 4)
+
+    def test_selected_video_model(self):
+        self.check_video_profile("video_selected.json", "video_selected", 6)
+
+    def check_video_profile(self, filename, key, requests):
+        from streamlit.testing.v1 import AppTest
+        from inference_pipeline import load_export_manifest
+
+        candidate = ROOT_DIR / "runs/generalization" / filename
+        if not candidate.is_file():
+            self.skipTest("Research model is local only")
+        entry = load_export_manifest(candidate)[key]
+        page = AppTest.from_file(str(ROOT_DIR / "src/app_streamlit.py"), default_timeout=180).run()
+        next(s for s in page.selectbox if s.label == "Mô hình Phải").set_value(key).run()
+        self.assertFalse(page.exception or page.error)
+        self.assertAlmostEqual(next(s for s in page.slider if s.label.startswith("Ngưỡng")).value,
+                               entry["confidence"])
+        latency = next(x.value for x in page.dataframe if "NMS-free" in x.value)
+        self.assertEqual(list(latency["NMS-free"]), ["Có", "Không (NMS)" if key == "video_selected" else "Có"])
+        next(s for s in page.slider if s.label.startswith("Số khung")).set_value(5).run()
+        next(c for c in page.checkbox if c.label.startswith("Rút ngắn")).check().run()
+        page.button[0].click().run()
+        self.assertFalse(page.exception or page.error)
+        table = next(x.value for x in page.dataframe if "Lượt phát hiện" in x.value)
+        self.assertEqual(list(table["Khung hình"]), [5, 5])
+        self.assertEqual(list(table["Async Queue"]), ["Sync", f"{requests} · Q=1"])
+
     def test_driving_course_source(self):
         from streamlit.testing.v1 import AppTest
 
@@ -35,6 +64,7 @@ class DemoTest(unittest.TestCase):
             next(s for s in page.selectbox if s.label == "Chọn đoạn thao trường").select(option).run()
             self.assertFalse(page.exception or page.error)
             self.assertTrue(any(path.name in c.value for c in page.caption))
+        next(s for s in page.selectbox if s.label == "Mô hình Phải").set_value("yolo26n_pa1v2_p2p5").run()
         next(c for c in page.checkbox if c.label.startswith("Chia khung hình")).check().run()
         next(s for s in page.slider if s.label.startswith("Số khung")).set_value(4).run()
         page.button[0].click().run()
@@ -90,7 +120,7 @@ class DemoTest(unittest.TestCase):
         page = AppTest.from_file(str(ROOT_DIR / "src/app_streamlit.py"), default_timeout=120).run()
         self.assertFalse(page.exception or page.error)
         self.assertEqual(len(page.tabs), 3)
-        self.assertEqual(page.dataframe[-1].value.shape, (22, 14))
+        self.assertEqual(page.dataframe[-1].value.shape, (27, 14))
         self.assertIn("-39,5%", page.metric[2].delta)
         limit = next(s for s in page.slider if s.label.startswith("Số khung"))
         self.assertEqual((limit.min, limit.max, limit.step), (0, 300, 1))

@@ -1,0 +1,5 @@
+model,conf,nreq,queue_size,sample,small,task,frames,gt,tracks,hit_tracks,uncertain,outside,ignored_predictions,tp,fp,fn,precision,recall,f1
+video_selected,0.275,6,1,course_eval,False,class,156,204,34,28,34,9,4,125,9,79,0.9328358208955224,0.6127450980392157,0.7396449704142012
+video_selected,0.275,6,1,course_eval,True,class,156,156,24,17,34,9,4,85,5,71,0.9444444444444444,0.5448717948717948,0.6910569105691057
+video_selected,0.275,6,1,dashcam_eval,False,class,168,103,14,13,150,72,32,52,9,51,0.8524590163934426,0.5048543689320388,0.6341463414634146
+video_selected,0.275,6,1,dashcam_eval,True,class,168,92,14,12,150,72,32,46,7,46,0.8679245283018868,0.5,0.6344827586206897

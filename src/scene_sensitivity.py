@@ -69,7 +69,8 @@ def main():
     coco.dataset = gt
     coco.createIndex()
     rows = []
-    for model, level in [("yolo26n", "pytorch_fp32"), ("yolo26n", "openvino_int8")]:
+    for model, level in [("yolo26n", "pytorch_fp32"), ("yolo26n", "openvino_int8"),
+                         ("yolo26n_pa1v2_p2p5", "openvino_int8")]:
         runner, _ = build_cpu_runner(model, level)
         predictions = []
         evaluate_runner_coco(runner, model, paths, names, coco, counts, meta, street, cropped, detections=predictions)

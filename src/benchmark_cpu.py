@@ -55,6 +55,7 @@ from evaluate import (
     run_coco_eval,
 )
 from export_quantize import DEFAULT_MANIFEST, file_size_mb, letterbox_bgr, resolve_artifact_path
+from sign_verifier import load_verifier, rescore
 
 os.environ.setdefault("NO_ALBUMENTATIONS_UPDATE", "1")
 LEVEL_ORDER = (
@@ -89,12 +90,18 @@ def decode_detections(
     conf_thres: float,
     iou_thres: float = 0.60,
     max_det: int = 300,
+    *,
+    frame=None,
+    verifier=None,
+    reclassify=False,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """Decode raw model output into (xyxy_orig, scores, class_ids) in original image pixels."""
     if nms_free:
         # YOLO26 end2end output: [1, N, 6] -> [x1, y1, x2, y2, score, cls_id]
         preds = raw_out[0]
-        mask = preds[:, 4] >= conf_thres
+        # sqrt(detector * classifier) can reach the threshold only if detector >= threshold².
+        floor = max(.001, conf_thres**2) if verifier is not None else conf_thres
+        mask = preds[:, 4] >= floor
         preds = preds[mask]
         if len(preds) == 0:
             return np.empty((0, 4), dtype=np.float32), np.empty((0,), dtype=np.float32), np.empty((0,), dtype=np.int32)
@@ -140,13 +147,20 @@ def decode_detections(
     # Map coordinates from letterboxed imgsz back to original image pixels
     xyxy[:, [0, 2]] = np.clip((xyxy[:, [0, 2]] - pad_x) / scale, 0.0, float(w_orig))
     xyxy[:, [1, 3]] = np.clip((xyxy[:, [1, 3]] - pad_y) / scale, 0.0, float(h_orig))
+    if verifier is not None:
+        if frame is None or not nms_free:
+            raise ValueError("Sign verification requires a frame and an end-to-end detector")
+        return rescore(frame, xyxy, scores, cls_ids, verifier, conf_thres, reclassify=reclassify)
     return xyxy, scores, cls_ids
 
 
 class CPURunner:
     """Thin uniform inference wrapper for PyTorch CPU, ONNX Runtime CPU, and OpenVINO CPU."""
 
-    def __init__(self, level: str, artifact_path: Path, input_name: str, nms_free: bool) -> None:
+    def __init__(self, level: str, artifact_path: Path, input_name: str, nms_free: bool, verifier_path=None,
+                 reclassify=False) -> None:
+        self.reclassify = reclassify
+        self.verifier = load_verifier(verifier_path)
         self.level = level
         self.path = artifact_path
         self.input_name = input_name
@@ -221,7 +235,8 @@ def benchmark_latency(
         t_in, sc, px, py = preprocess_bgr_frame(frame, imgsz=imgsz)
         raw = runner.infer(t_in)
         _ = decode_detections(
-            raw, runner.nms_free, sc, px, py, frame.shape[1], frame.shape[0], deploy_conf, iou_thres, max_det
+            raw, runner.nms_free, sc, px, py, frame.shape[1], frame.shape[0], deploy_conf, iou_thres, max_det,
+            frame=frame, verifier=runner.verifier, reclassify=runner.reclassify
         )
 
     pre_ms = np.empty(num_frames, dtype=np.float64)
@@ -238,7 +253,8 @@ def benchmark_latency(
         t1 = time.perf_counter()
         raw = runner.infer(t_in)
         t2 = time.perf_counter()
-        _ = decode_detections(raw, runner.nms_free, sc, px, py, w0, h0, deploy_conf, iou_thres, max_det)
+        _ = decode_detections(raw, runner.nms_free, sc, px, py, w0, h0, deploy_conf, iou_thres, max_det,
+                              frame=frame, verifier=runner.verifier, reclassify=runner.reclassify)
         t3 = time.perf_counter()
 
         pre_ms[i] = (t1 - t0) * 1000.0
@@ -291,7 +307,8 @@ def evaluate_runner_coco(
         t_in, sc, px, py = preprocess_bgr_frame(img_bgr, imgsz=imgsz)
         raw = runner.infer(t_in)
         xyxy, scores, cls_ids = decode_detections(
-            raw, runner.nms_free, sc, px, py, w0, h0, conf_thres=eval_conf, iou_thres=iou_thres, max_det=max_det
+            raw, runner.nms_free, sc, px, py, w0, h0, conf_thres=eval_conf, iou_thres=iou_thres, max_det=max_det,
+            frame=img_bgr, verifier=runner.verifier, reclassify=runner.reclassify
         )
         eval_scale = img_meta[img_id]["scale"]
         for (x1, y1, x2, y2), sc_val, cid in zip(xyxy, scores, cls_ids):
@@ -375,8 +392,9 @@ def generate_plots(df: pd.DataFrame, out_dir: Path, cpu_name: str) -> None:
         "yolo11s": "#17becf",
         "yolo26n": "#d62728",
         "yolo26s": "#ff7f0e",
+        "yolo26n_pa1v2_p2p5": "#9467bd",
     }
-    model_short = {m: m.replace("yolo", "YOLO") for m in df["model"].unique()}
+    model_short = {m: m.replace("yolo", "YOLO").replace("_pa1v2_p2p5", "-P2P5") for m in df["model"].unique()}
     level_markers = {
         "pytorch_fp32": "o",
         "onnx_fp32": "s",
@@ -624,8 +642,13 @@ def main() -> None:
                 continue
 
             size_mb = file_size_mb(art_path)
+            verifier_path = artifacts[level].get("verifier_path")
+            if verifier_path:
+                verifier_path = resolve_artifact_path(verifier_path, args.manifest)
+                size_mb += file_size_mb(verifier_path)
             print(f"\n--- Benchmarking {model_name} | {level} ({size_mb:.2f} MiB, nms_free={nms_free}) ---")
-            runner = CPURunner(level=level, artifact_path=art_path, input_name=input_name, nms_free=nms_free)
+            runner = CPURunner(level=level, artifact_path=art_path, input_name=input_name, nms_free=nms_free,
+                               verifier_path=verifier_path, reclassify=artifacts[level].get("reclassify", False))
 
             lat = benchmark_latency(
                 runner=runner,

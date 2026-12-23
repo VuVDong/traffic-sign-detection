@@ -9,7 +9,6 @@ __pycache__/
 # Dữ liệu, trọng số, đầu ra chạy thử & đóng gói cục bộ
 /data/
 /ckpt/
-/runs/
 /dist/
 *.pt
 *.onnx
@@ -19,7 +18,38 @@ __pycache__/
 *.zip
 /duyet-bien-bao-vn-*.csv
 
-# Báo cáo: chỉ giữ 4 biểu đồ chính + 7 file số liệu tổng hợp V1 (< 1 MB)
+# Chỉ theo dõi mã & manifest V2 trong runs/generalization/
+/runs/*
+!/runs/generalization/
+/runs/generalization/*
+!/runs/generalization/*.py
+!/runs/generalization/video_selected.json
+!/runs/generalization/video_candidate.json
+!/runs/generalization/a_video_nearest.csv
+!/runs/generalization/v2/
+/runs/generalization/v2/*
+!/runs/generalization/v2/20261223/
+/runs/generalization/v2/20261223/*
+!/runs/generalization/v2/20261223/*.py
+!/runs/generalization/v2/20261223/ab_01/
+/runs/generalization/v2/20261223/ab_01/*
+!/runs/generalization/v2/20261223/ab_01/trainer/
+/runs/generalization/v2/20261223/ab_01/trainer/*
+!/runs/generalization/v2/20261223/ab_01/trainer/*.py
+!/runs/generalization/v2/20261223/cpu/
+/runs/generalization/v2/20261223/cpu/*
+!/runs/generalization/v2/20261223/cpu/*.py
+!/runs/generalization/v2/20261223/small_signs/
+/runs/generalization/v2/20261223/small_signs/*
+!/runs/generalization/v2/20261223/small_signs/*.py
+!/runs/generalization/v2/20261223/training/
+/runs/generalization/v2/20261223/training/*
+!/runs/generalization/v2/20261223/training/*.py
+!/runs/generalization/v2/20261223/vision/
+/runs/generalization/v2/20261223/vision/*
+!/runs/generalization/v2/20261223/vision/*.py
+
+# Báo cáo: 11 file chốt V1 (bản 27 cấu hình) + 3 CSV chốt PA1 video
 /reports/*
 !/reports/benchmark/
 /reports/benchmark/*
@@ -28,6 +58,9 @@ __pycache__/
 !/reports/benchmark/pareto_frontier.png
 !/reports/benchmark/quantization_latency_breakdown.png
 !/reports/benchmark/dashcam_comparison.png
+!/reports/benchmark/roadbuddy_a_video_accuracy.csv
+!/reports/benchmark/roadbuddy_b_video_accuracy.csv
+!/reports/benchmark/video_selected_dev.csv
 !/reports/eval/
 /reports/eval/*
 !/reports/eval/leaderboard.csv

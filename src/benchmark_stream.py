@@ -59,7 +59,7 @@ def main():
         print(rep, row, flush=True)
 
     for rep in range(1, 4):
-        for model in ("yolo26n", "yolo11n", "yolo26s"):
+        for model in ("yolo26n", "yolo26n_pa1v2_p2p5", "yolo11n", "yolo26s"):
             for asynchronous in (False, True):
                 record(measure_ram(model, frames, asynchronous))
         for level in ("pytorch_fp32", "openvino_int8"):

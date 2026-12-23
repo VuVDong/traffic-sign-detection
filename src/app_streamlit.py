@@ -5,7 +5,7 @@ side-by-side on real Vietnamese street images and dashcam videos, with:
   - Standardized 82-class Vietnamese Unicode labels (`data/processed/classes.csv`)
   - Live FPS, Speedup multiplier, and Pre / Infer / Post / E2E latency breakdown
   - Multi-threaded Producer-Consumer + OpenVINO AsyncInferQueue video streaming (>30 FPS CPU)
-  - Embedded 22-configuration Pure-CPU Benchmark & Pareto Frontier viewer
+  - Embedded 27-configuration Pure-CPU Benchmark & Pareto Frontier viewer
 
 Run:
   .venv/Scripts/streamlit.exe run src/app_streamlit.py
@@ -55,10 +55,13 @@ LEVEL_DISPLAY = {
 }
 
 MODEL_DISPLAY = {
+    "video_selected": "Video thử nghiệm · PA1 INT8 + xác minh FP16 · Bản chọn trên mẫu phát triển",
+    "video_verified": "Video thử nghiệm · PA1 INT8 + xác minh FP16 · Giữ nguyên lớp",
     "yolo26n": "YOLO26n (Pareto Winner — NMS-free, DFL-free)",
     "yolo26s": "YOLO26s (Small — NMS-free, DFL-free)",
     "yolo11n": "YOLO11n (Baseline — NMS + DFL)",
     "yolo11s": "YOLO11s (Baseline Small — NMS + DFL)",
+    "yolo26n_pa1v2_p2p5": "YOLO26n-P2P5 (PA1 v2 — 4-scale P2-P5)",
 }
 
 DASHCAM_CLIPS = {
@@ -74,7 +77,11 @@ DASHCAM_CLIPS = {
 @st.cache_data
 def get_manifest() -> dict[str, Any]:
     manifest = load_export_manifest(DEFAULT_MANIFEST)
-    return {k: v for k, v in manifest.items() if k in MODEL_DISPLAY}
+    for key, filename in (("video_verified", "video_candidate.json"), ("video_selected", "video_selected.json")):
+        candidate = ROOT_DIR / "runs/generalization" / filename
+        if candidate.is_file():
+            manifest[key] = load_export_manifest(candidate)[key]
+    return manifest
 
 
 @st.cache_data
@@ -272,7 +279,7 @@ def render_image_tab(
                 "Nhánh": "Trái (Đối chứng)",
                 "Mô hình": left_model,
                 "Engine": LEVEL_DISPLAY[left_level],
-                "NMS-free": "Có" if runner_l.nms_free else "Không (NMS)",
+                "NMS-free": "Có" if runner_l.nms_free and not runner_l.reclassify else "Không (NMS)",
                 "MiB": meta_l["size_mb"],
                 "T_pre (ms)": round(res_l.t_pre_ms, 2),
                 "T_infer (ms)": round(res_l.t_infer_ms, 2),
@@ -285,7 +292,7 @@ def render_image_tab(
                 "Nhánh": "Phải (So sánh)",
                 "Mô hình": right_model,
                 "Engine": LEVEL_DISPLAY[right_level],
-                "NMS-free": "Có" if runner_r.nms_free else "Không (NMS)",
+                "NMS-free": "Có" if runner_r.nms_free and not runner_r.reclassify else "Không (NMS)",
                 "MiB": meta_r["size_mb"],
                 "T_pre (ms)": round(res_r.t_pre_ms, 2),
                 "T_infer (ms)": round(res_r.t_infer_ms, 2),
@@ -461,9 +468,9 @@ def render_video_tab(
     short_queue = False
     if async_ov and any(m in SHORT_QUEUE_REQUESTS and level == "openvino_int8"
                         for m, level in ((left_model, left_level), (right_model, right_level))):
-        short_queue = st.checkbox("Rút ngắn hàng đợi cho YOLO26n INT8 (hàng đợi 1)",
-                                  value=recorded,
-                                  help="Dùng 4 yêu cầu Async với hàng đợi 1 để giảm độ trễ P95.")
+        short_queue = st.checkbox("Rút ngắn hàng đợi cho YOLO26n và P2P5 INT8 (hàng đợi 1)",
+                                  value=recorded or "video_selected" in (left_model, right_model),
+                                  help="Bản PA1 thử nghiệm mới dùng 6 yêu cầu Async. Các bản còn lại dùng 4.")
     tiled = st.checkbox("Chia khung hình thành hai vùng ở nhánh phải để thử biển nhỏ",
                         help="Mỗi khung ngang được xử lý hai lần, theo hai vùng chồng lấn. FPS tính theo khung gốc.")
     if tiled:
@@ -568,7 +575,7 @@ def render_benchmark_tab() -> None:
     pareto_p = ROOT_DIR / "reports" / "benchmark" / "pareto_frontier.png"
     quant_p = ROOT_DIR / "reports" / "benchmark" / "quantization_latency_breakdown.png"
 
-    st.markdown("### Biểu đồ Pareto Frontier & Tác động Lượng tử hóa INT8 (22 Cấu hình Thuần CPU)")
+    st.markdown("### Biểu đồ Pareto Frontier & Tác động Lượng tử hóa INT8 (27 Cấu hình Thuần CPU)")
     if pareto_p.exists():
         st.image(str(pareto_p), caption="Đường biên Pareto: mAP@50 & mAP@50-95 theo độ trễ thuần CPU (batch_size = 1)", width="stretch")
     if quant_p.exists():
@@ -595,8 +602,8 @@ def render_benchmark_tab() -> None:
         ]
         if not set(cols) <= set(df.columns) or df.duplicated(["model", "level"]).any():
             raise ValueError("Bảng benchmark thiếu cột hoặc lặp cấu hình.")
-        df = df[df["model"].isin(MODEL_DISPLAY)].copy()
         st.caption(f"{len(df)} cấu hình · Độ trễ theo ms · Δ là chênh lệch điểm trên thang 0–1.")
+        df["model"] = df["model"].replace({"yolo26n_pa1v2_p2p5": "26n-P2P5"})
         df["level"] = df["level"].replace(LEVEL_DISPLAY)
         display = df[cols].copy()
         display.columns = ["Model", "Engine", "MiB", "Pre", "Infer", "Post", "E2E", "FPS",
@@ -658,7 +665,16 @@ def main() -> None:
         )
 
         st.divider()
-        conf_thres = st.slider("Ngưỡng độ tin cậy (Confidence)", 0.10, 0.85, 0.25, 0.05, format="%.2f")
+        verified = [m for m in dict.fromkeys((right_model, left_model)) if m in ("video_verified", "video_selected")]
+        default_conf = manifest[verified[0]]["confidence"] if verified else 0.25
+        conf_thres = st.slider("Ngưỡng độ tin cậy (Confidence)", 0.10, 0.85, default_conf,
+                               0.025 if verified else 0.05, format="%.3f" if verified else "%.2f")
+        for key in verified:
+            entry = manifest[key]
+            h, w = input_hw(entry["imgsz"])
+            st.caption(f'{entry["detector"]} · {w} × {h} · ngưỡng thử {default_conf:.3f}. '
+                       "Điểm của biển kết hợp bộ phát hiện INT8 và bộ phân loại FP16. Đèn giữ điểm gốc. "
+                       "Bảng benchmark lịch sử chưa bao gồm cấu hình này.")
         lang_choice = st.radio("Ngôn ngữ nhãn biển báo", ["Tiếng Việt (82 lớp)", "English"], horizontal=True)
         lang = "vn" if lang_choice.startswith("Tiếng Việt") else "en"
         async_ov = st.checkbox("Bật OpenVINO AsyncInferQueue cho video", value=True)
@@ -676,7 +692,7 @@ def main() -> None:
         [
             "🖼️ So sánh Ảnh (Side-by-Side)",
             "🎥 Video Dashcam (Producer–Consumer CPU)",
-            "📊 Benchmark & Pareto Frontier (22 Cấu hình)",
+            "📊 Benchmark & Pareto Frontier (27 Cấu hình)",
         ]
     )
     with tab_img:

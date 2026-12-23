@@ -31,7 +31,7 @@ import cv2
 import numpy as np
 
 os.environ.setdefault("NO_ALBUMENTATIONS_UPDATE", "1")
-DEFAULT_MODELS = ("yolo11n", "yolo11s", "yolo26n", "yolo26s")
+DEFAULT_MODELS = ("yolo11n", "yolo11s", "yolo26n", "yolo26s", "yolo26n_pa1v2_p2p5")
 DEFAULT_MANIFEST = Path(__file__).resolve().parents[1] / "ckpt/exported/export_manifest.json"
 
 
@@ -388,7 +388,7 @@ def parse_args() -> argparse.Namespace:
         "--models",
         nargs="+",
         default=list(DEFAULT_MODELS),
-        help="Model names to export (default: four main YOLO models)",
+        help="Model names to export (default: four main models and YOLO26n-P2P5)",
     )
     parser.add_argument("--ckpt-main-dir", type=Path, default=Path("ckpt/main"), help="Trained main checkpoints dir")
     parser.add_argument("--out-dir", type=Path, default=Path("ckpt/exported"), help="Export output root directory")

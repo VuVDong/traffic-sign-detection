@@ -1,0 +1,36 @@
+{
+  "video_selected": {
+    "model": "video_selected",
+    "imgsz": [
+      544,
+      960
+    ],
+    "opset": 17,
+    "nms_free": true,
+    "input_name": "images",
+    "output_shape": [
+      1,
+      1000,
+      6
+    ],
+    "artifacts": {
+      "openvino_int8": {
+        "path": "export/pa1_e6_wide/int8.xml",
+        "size_mb": 4.42,
+        "calib_images": 400,
+        "mixed_precision": false,
+        "ignored_head_ops": 0,
+        "verifier_path": "verifier_templates/classifier.xml",
+        "path_xml_sha256": "a248257207766447645eb9dfdae1c480457a4c7655e06e8370527cae54c58608",
+        "path_bin_sha256": "9007983b1d3421705c2bb6d156caf412f8c52d031f0335be5e17ecabb2580e25",
+        "verifier_path_xml_sha256": "9ac090ee20120dfbfee0c4c8ae9a5b425718375ee089392cc56639cfac6cf622",
+        "verifier_path_bin_sha256": "2e05c234a33ac90d86a2284c3418f593143f0121086c6c2a3d0563322e352620",
+        "reclassify": true
+      }
+    },
+    "source_sha256": "c369b61e6bb1b0349c3c7aed12c97e12f7764e59dfd696db70309e1318751400",
+    "confidence": 0.275,
+    "detector": "PA1 P2–P5, epoch 6, sửa lớp và lọc hộp trùng",
+    "ranking_sha256": "e8962d91d7f4efea7d6b216d7765784e5d3fedf966b7a6c3337c16594cc5e284"
+  }
+}
